@@ -13,11 +13,7 @@ def prepare(a):
  assert isinstance(json.loads(data),dict)
  t=replace(read(P/'app/template.html'),'TABLE_DATA',data.replace('<',r'\u003c'))
  t=replace(t,'DEX_DATA',read(a.gen/'dex.json').replace('<',r'\u003c'))
- # v1.2.1: avoid repeated status DOM mutations; only paint visible markers.
- t=replace(t,"let img=null, cacheBytes=0;", "let img=null, cacheBytes=0;\nconst statusEl=$('#status');")
- old=next(line for line in t.splitlines() if line.startswith(" $('#status').textContent=(demo?"))
- expr=old.split('=',1)[1]
- t=replace(t,old,' const statusText='+expr+';\n if(statusEl.textContent!==statusText)statusEl.textContent=statusText;')
+ # Skip off-screen item markers.
  t=replace(t," ctx.save();ctx.translate(X+(a+.5)*S,Y+(b+.5)*S)\n let r=type===2?Math.max(7,S*.44):Math.max(5,S*.39)", " const mx=X+(a+.5)*S,my=Y+(b+.5)*S;\n const r=type===2?Math.max(7,S*.44):Math.max(5,S*.39), pad=r*1.25+3;\n if(mx < -pad || my < -pad || mx > w+pad || my > h+pad)return;\n ctx.save();ctx.translate(mx,my)")
  css=read(a.gen/'battle.css')
  assert '</style' not in css.lower()

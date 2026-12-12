@@ -3,7 +3,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b1c20;color:#f1fff7;font:500 min(2.5vw,3.45vh) system-ui;overflow:hidden}
 main{height:100vh;display:flex}section{position:relative;flex:1;overflow:hidden;background:#102c30}
-canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:manipulation;cursor:pointer}
 aside{flex:0 0 28%;min-width:0;padding:2.4vh 1.3vw;display:flex;flex-direction:column;gap:1.2vh;border-left:1px solid #50706c}
 h1{overflow-wrap:anywhere;font-size:1.55em;letter-spacing:-.04em;margin:0}small,button{font:700 .69em system-ui;letter-spacing:.07em;color:#a8cebf}
 header,footer{position:absolute;left:1.3vw;right:1.3vw;display:flex;justify-content:space-between;align-items:center;gap:.45em}
@@ -17,7 +17,7 @@ svg{height:1.3em;width:1.3em;fill:none;stroke:currentColor;stroke-width:2;stroke
 .row:after{content:'';position:absolute;bottom:0;width:100%;height:2px;background:linear-gradient(to right,var(--c) var(--p),#254044 var(--p))}
 b{color:var(--c)}#note{font-size:.69em;color:#a3c6c2;letter-spacing:0}#tip{position:absolute;top:13%;left:3%;display:none}
 body:after{content:attr(data-wait);position:fixed;top:45%;left:0;width:100%;text-align:center;pointer-events:none}</style>
-<main><section><canvas></canvas><header><span id=status></span><button id=zoom>Full area</button></header><span id=tip></span>
+<main><section><canvas role="button" tabindex="0" aria-label="Full area map" aria-pressed="false"></canvas><header style="pointer-events:none"><span id=status hidden role="status"></span></header><span id=tip></span>
 <footer><button id=next>Next area ›</button></footer></section>
 <aside><h1></h1><article></article></aside></main>
 <script>
@@ -29,6 +29,7 @@ const paths=['M3 20Q4 13 1 9Q7 10 9 17Q9 9 6 4Q14 7 14 16Q17 8 23 6Q18 12 18 20Z
 
 
 let img=null, cacheBytes=0;
+const statusEl=$('#status');
 const cache=new Map(), CACHE_LIMIT=3, CACHE_BYTES=24*1024*1024;
 // Only the current layout and at most two recent layouts stay referenced.
 // Reserve before loading. Drop stale handlers and never paint a stale request.
@@ -47,7 +48,7 @@ function terrain(n){
  incoming.onload=()=>{if(incoming===img&&tracked)draw()};
  incoming.onerror=()=>{
   if(cache.get(layout)?.image===incoming){cache.delete(layout);cacheBytes-=bytes;}
-  if(incoming===img){img=null;$('#status').textContent='MAP IMAGE UNAVAILABLE';}
+  if(incoming===img){img=null;mapStatus('MAP IMAGE UNAVAILABLE');}
  };
  incoming.src='maps/'+layout+'.png';
 }
@@ -90,7 +91,7 @@ function draw(){
  if(move){const f=Math.min(1,(performance.now()-move.t)/110);const u=1-(1-f)*(1-f);camX=move.fx+(move.tx-move.fx)*u;camY=move.fy+(move.ty-move.fy)*u;if(f<1)raf=requestAnimationFrame(draw);else move=null;}
  const w=Math.round(c.clientWidth*devicePixelRatio),h=Math.round(c.clientHeight*devicePixelRatio);
  if(c.width!==w||c.height!==h){c.width=w;c.height=h;}else ctx.clearRect(0,0,w,h);
- $('#status').textContent=(demo?'DEMO':gap&&!gapTimer?'LAST MAP':tracked?'LIVE':'WAITING FOR FIELD')+(tracked?'   '+x+', '+y:'')
+ mapStatus(gap&&!gapTimer?'LAST MAP':!img||(img.complete&&!img.naturalWidth)?'MAP IMAGE UNAVAILABLE':'');
  if(!img||!img.complete||!img.naturalWidth)return
  const W=img.width/16,H=img.height/16
  S=full?Math.min(w*.94/W,h*.78/H):Math.min(w/17,h/16)
@@ -109,13 +110,28 @@ function draw(){
  tables[id][2].forEach((t,i)=>{if(!(mask&(1<<i)))marker(...t)});if(tracked)marker(ax,ay,2)
 }
 window.onresize=()=>{if(tracked)draw()}
-$('#zoom').onclick=()=>{full=!full;$('#zoom').textContent=full?'Follow':'Full area';draw()}
+function mapStatus(text){
+ if(statusEl.textContent!==text)statusEl.textContent=text;
+ if(statusEl.hidden===!!text)statusEl.hidden=!text;
+}
+function toggleMap(){
+ if(!tracked||!img?.naturalWidth)return;
+ full=!full;
+ c.setAttribute('aria-pressed',String(full));
+ draw();
+}
+c.addEventListener('keydown',e=>{
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)toggleMap();}
+});
 c.onclick=e=>{
- if(!tracked||!img||!img.complete||!img.naturalWidth)return;
- const a=Math.floor((e.offsetX*devicePixelRatio-X)/S),b=Math.floor((e.offsetY*devicePixelRatio-Y)/S)
- const item=tables[id][2].find((t,i)=>!(mask&(1<<i))&&t[0]===a&&t[1]===b)
- if(item){$('#tip').textContent=item[3].replaceAll('_',' ')+' · '+a+', '+b;$('#tip').style.display='block';clearTimeout(timer);timer=setTimeout(()=>$('#tip').style.display='none',3000)}
- else if(demo&&a>=0&&b>=0&&a<img.width/16&&b<img.height/16)update(id,a,b)
+ if(!tracked||!img?.naturalWidth)return;
+ const a=Math.floor((e.offsetX*devicePixelRatio-X)/S),b=Math.floor((e.offsetY*devicePixelRatio-Y)/S);
+ const item=tables[id][2].find((t,i)=>!(mask&(1<<i))&&t[0]===a&&t[1]===b);
+ toggleMap();
+ clearTimeout(timer);
+ const tip=$('#tip');
+ tip.style.display=item?'block':'none';
+ if(item){tip.textContent=item[3].replaceAll('_',' ');timer=setTimeout(()=>tip.style.display='none',3000);}
 }
 $('#next').hidden=true;
 document.querySelector('main').style.visibility='hidden';
@@ -125,7 +141,7 @@ update=function(n,a,b,f=0,s=false){
   if(!tracked||gap)return;
   gap=true;cancelAnimationFrame(raf);move=null;
   $('#tip').style.display='none';
-  gapTimer=setTimeout(()=>{gapTimer=0;$('#status').textContent='LAST MAP'},450);
+  gapTimer=setTimeout(()=>{gapTimer=0;mapStatus('LAST MAP')},450);
   return;
  }
  if(gap){clearTimeout(gapTimer);gap=false;s=true;}
