@@ -14,6 +14,8 @@ The private reference build was tested on a Retroid Pocket Duo Lite+. Other devi
 
 ## Updates
 
+**Already installed?** Before you run `Install.cmd` from a newly extracted release ZIP, copy `build/local-only.keystore` from your previous build folder into the new folder’s `build` directory (create it if needed). Keep that file private. Android won’t install the update over your existing app if it’s signed with a different key. If you’ve lost the original key, stop before uninstalling anything.
+
 The guide and its modified mGBA core are versioned together. Read the release notes before updating, especially if the core or ROM compatibility changes. Quit RetroArch before replacing a core and use an ordinary in-game save rather than relying on save-state compatibility.
 
 ## Credits
