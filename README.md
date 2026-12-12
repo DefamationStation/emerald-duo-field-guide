@@ -2,8 +2,8 @@
 
 An unofficial second-screen companion for Pokémon Emerald on dual-screen Android handhelds. Keep the game on top and use the lower screen for the map or a quick battle matchup.
 
-- **Exploring:** live position, visible and hidden pickups, and encounter odds for grass, surfing, and fishing. Collected map items disappear.
-- **Battling:** both Pokémon's types, the opponent's Defense and Sp. Def, and type matchups for your active Pokémon's moves. These are Generation III matchup indicators, not exact damage predictions.
+- **Exploring:** live position, visible and hidden pickups, and encounter odds for grass, surfing, and fishing. Collected map items disappear. A Poké Ball marks encounter species already caught in your Pokédex.
+- **Battling:** both Pokémon's types, the opponent's Defense and Sp. Def, and type matchups for your active Pokémon's moves. Move badges use green for super effective, blue for neutral, amber for resisted, red for immune and gray when there is no multiplier to display. The multiplier and icons stay visible. These are Generation III matchup indicators, not exact damage predictions.
 - **Local:** the guide reads a small amount of game state from a custom mGBA core over a local socket. No account, network connection, screen capture, or PC is needed while playing.
 
 ## Setup

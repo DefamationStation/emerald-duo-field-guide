@@ -7,18 +7,21 @@ canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 aside{flex:0 0 28%;min-width:0;padding:2.4vh 1.3vw;display:flex;flex-direction:column;gap:1.2vh;border-left:1px solid #50706c}
 h1{overflow-wrap:anywhere;font-size:1.55em;letter-spacing:-.04em;margin:0}small,button{font:700 .69em system-ui;letter-spacing:.07em;color:#a8cebf}
 header,footer{position:absolute;left:1.3vw;right:1.3vw;display:flex;justify-content:space-between;align-items:center;gap:.45em}
-header{top:2vh}footer{bottom:2vh}button,span{background:#0a2024f5;padding:.52em .72em;border:1px solid #ffffff40;border-radius:.55em;box-shadow:0 2px 6px #10252244}
+header{top:2vh}footer{bottom:2vh;justify-content:flex-end}button,span{background:#0a2024f5;padding:.52em .72em;border:1px solid #ffffff40;border-radius:.55em;box-shadow:0 2px 6px #10252244}
 button{cursor:pointer;color:white}span{font-size:.74em;font-weight:650}article{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-right:.35em;scrollbar-width:thin;scrollbar-color:#50706c transparent}article>div{margin-bottom:.52em}
 h2{font-size:.84em;display:flex;align-items:center;gap:.5em;margin:.48em 0 .16em;text-transform:uppercase;letter-spacing:.1em;color:#84edb6}
 svg{height:1.3em;width:1.3em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .row{display:flex;justify-content:space-between;align-items:center;position:relative;padding:.17em 0 .25em;font-variant-numeric:tabular-nums}
+.mon{display:inline-flex;align-items:center;gap:.28em;min-width:0;flex-wrap:wrap}
+.row .caught{width:.88em;height:.88em;flex:none}
 .row:after{content:'';position:absolute;bottom:0;width:100%;height:2px;background:linear-gradient(to right,var(--c) var(--p),#254044 var(--p))}
 b{color:var(--c)}#note{font-size:.69em;color:#a3c6c2;letter-spacing:0}#tip{position:absolute;top:13%;left:3%;display:none}
 body:after{content:attr(data-wait);position:fixed;top:45%;left:0;width:100%;text-align:center;pointer-events:none}</style>
 <main><section><canvas></canvas><header><span id=status></span><button id=zoom>Full area</button></header><span id=tip></span>
-<footer><span id=legend></span><button id=next>Next area ›</button></footer></section>
-<aside><small>EMERALD &nbsp; / &nbsp; FIELD GUIDE</small><h1></h1><article></article></aside></main>
+<footer><button id=next>Next area ›</button></footer></section>
+<aside><h1></h1><article></article></aside></main>
 <script>
+const dexNumbers=DEX_DATA;
 const tables=TABLE_DATA, $=s=>document.querySelector(s), c=$('canvas'), ctx=c.getContext('2d'), demo=location.hash!=='#device'
 let id,x,y,full=false,tracked=false,last=0,S,X,Y,timer,camX,camY,move,raf=0
 const labels=['Grass','Surf','Old rod','Good rod','Super rod'], keys=['land_mons','water_mons','old_rod','good_rod','super_rod']
@@ -51,16 +54,24 @@ function terrain(n){
 function area(n){
  id=n;terrain(n);$('h1').textContent=tables[id][0]
  $('h1').style.fontSize=tables[id][0].length>30?'1em':tables[id][0].length>18?'1.18em':''
+ refreshEncounters(true);
+ $('#tip').style.display='none'
+}
+const caughtBall='<svg class="caught" viewBox="0 0 20 20" role="img" aria-label="Caught"><circle cx="10" cy="10" r="8" fill="#eef8f6" stroke="#07191b"/><path d="M2 10a8 8 0 0 1 16 0Z" fill="#ff6d73" stroke="#07191b"/><circle cx="10" cy="10" r="2.5" fill="#eef8f6" stroke="#07191b"/></svg>';
+let caughtBits="";
+function isCaught(name){
+ const i=dexNumbers[name]-1;
+ return caughtBits.length===98&&Number.isInteger(i)&&i>=0&&i<386&&!!(parseInt(caughtBits.slice((i>>3)*2,(i>>3)*2+2),16)&(1<<(i&7)));
+}
+function refreshEncounters(reset){
+ const list=$('article'),scroll=reset?0:list.scrollTop;
  const d=tables[id][1],same=d.old_rod&&[d.good_rod,d.super_rod].every(a=>JSON.stringify(a)===JSON.stringify(d.old_rod))
  $('article').innerHTML=keys.map((k,i)=>{
  if(!d[k]||same&&i>2)return ''
  const j=Math.min(2,i),color=['#86efac','#75d9ff','#ffc977'][j]
- return '<div style="--c:'+color+'"><h2 style="color:var(--c)"><svg viewBox="0 0 24 24"><path d="'+paths[j]+'"/></svg>'+(same&&i===2?'All rods':labels[i])+'</h2>'+Object.entries(d[k]).map(([s,p])=>'<div class=row style="--p:'+p+'%">'+s+'<b>'+p+'%</b></div>').join('')+'</div>'
+ return '<div style="--c:'+color+'"><h2 style="color:var(--c)"><svg viewBox="0 0 24 24"><path d="'+paths[j]+'"/></svg>'+(same&&i===2?'All rods':labels[i])+'</h2>'+Object.entries(d[k]).map(([s,p])=>'<div class=row style="--p:' +p+'%"><div class=mon>'+s+(isCaught(s)?caughtBall:'')+'</div><b>'+p+'%</b></div>').join('')+'</div>'
  }).join('')||'No standard encounters'
- $('article').scrollTop=0
- $('#legend').style.display=tables[id][2].length?'inline-block':'none'
- $('#legend').innerHTML=tables[id][2].length?'<i style="color:#ff7965">●</i> Visible &nbsp; <i style="color:#ffe36a">◆</i> Hidden':''
- $('#tip').style.display='none'
+ list.scrollTop=scroll
 }
 let mask=0;function update(n,a,b,flags=0,snap=false){mask=flags;
  last=Date.now();tracked=!!tables[n]

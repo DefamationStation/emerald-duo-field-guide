@@ -86,6 +86,21 @@ static unsigned guidePacket(uint8_t packet[168]){
   token=observe();
   if(token==-1)token=-4; // Out of battle in an unmapped or unavailable field.
  }
+ if(token>=0){
+  // SaveBlock2.pokedex.owned, not the separate seen flags.
+  const unsigned off=get32(iw+0x5d90)-0x02000000u;
+  const unsigned sb1=get32(iw+0x5d8c)-0x02000000u;
+  if(off<=0x40000u-0x5cu-49u && !(off&3u) && sb1<=0x40000u-0x3b24u-49u && !(sb1&3u)){
+   const int64_t dexTag=-5;
+   memcpy(packet,&dexTag,8);
+   memcpy(packet+8,&token,8);
+   // Mirror FLAG_GET_CAUGHT, without its repair writes on inconsistency.
+   for(unsigned i=0;i<49;++i)
+    packet[16+i]=ew[off+0x28+i]&ew[off+0x5c+i]&ew[sb1+0x988+i]&ew[sb1+0x3b24+i];
+   packet[64]&=3u; // Only National Dex entries 385 and 386 in the last byte.
+   return 65;
+  }
+ }
  memcpy(packet,&token,8);
  return token==-2?168:8;
 }

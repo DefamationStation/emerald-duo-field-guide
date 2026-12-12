@@ -88,7 +88,7 @@ try {
  '-DUSE_LZMA=OFF','-DBUILD_SHARED=OFF','-DBUILD_STATIC=OFF','-DUSE_DISCORD_RPC=OFF')
  Run $cmake '-S' $core '-B' $obj '-G' 'Ninja' "-DCMAKE_MAKE_PROGRAM=$ninja" "-DCMAKE_TOOLCHAIN_FILE=$toolchain" @flags
  Run $cmake '--build' $obj '--target' 'mgba_libretro' '--parallel' '6'
- $so=Join-Path $dir "emerald_duo_1_2_2_$($sha.Substring(0,12))_libretro_android.so"
+ $so=Join-Path $dir "emerald_duo_1_2_3_$($sha.Substring(0,12))_libretro_android.so"
  Run $strip '--strip-unneeded' '-o' $so (Join-Path $obj 'mgba_libretro.so')
  Run $javac '-encoding' 'UTF-8' '-source' '8' '-target' '8' '-bootclasspath' $androidJar '-d' "$dir/classes" 'app/Play.java' 'app/Field.java' 'app/Wire.java'
  Run $jar 'cf' "$dir/classes.jar" '-C' "$dir/classes" 'org'

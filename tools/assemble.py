@@ -12,6 +12,7 @@ def prepare(a):
  data=read(a.gen/'tables.json')
  assert isinstance(json.loads(data),dict)
  t=replace(read(P/'app/template.html'),'TABLE_DATA',data.replace('<',r'\u003c'))
+ t=replace(t,'DEX_DATA',read(a.gen/'dex.json').replace('<',r'\u003c'))
  # v1.2.1: avoid repeated status DOM mutations; only paint visible markers.
  t=replace(t,"let img=null, cacheBytes=0;", "let img=null, cacheBytes=0;\nconst statusEl=$('#status');")
  old=next(line for line in t.splitlines() if line.startswith(" $('#status').textContent=(demo?"))

@@ -85,6 +85,19 @@ def generate(rom_path, metadata_path, out):
         for name, data in (("index", base), ("variants", variants), ("items", items), ("map_groups", groups), ("rom_compat", profile)):
             json_file(stage/(name+".json"), data)
         write_runtime(stage, groups, base, variants, items, profile)
+        # Encounter labels come from the validated ROM. Join them to the
+        # pinned National Dex enum, not the internal species/Hoenn numbering.
+        dex = (metadata_path/"include/constants/pokedex.h").read_text(encoding="utf-8")
+        order = re.findall(r"^\s*NATIONAL_DEX_([A-Z0-9_]+),", dex, flags=re.M)
+        if order[0] != "NONE" or order[386] != "DEOXYS":
+            raise ValueError("Unexpected National Dex numbering")
+        labels = {re.sub(r"[^A-Z0-9]", "", k): n for n,k in enumerate(order[1:387],1)}
+        names = {name for area in items.values() for method in area["encounters"].values() for name in method}
+        try:
+            numbers = {name: labels[re.sub(r"[^A-Z0-9]", "", name.upper())] for name in sorted(names)}
+        except KeyError as exc:
+            raise ValueError(f"Unmapped National Dex entry: {exc}") from exc
+        json_file(stage/"dex.json", numbers)
         if out.is_dir():
             out.rmdir()
         stage.replace(out)

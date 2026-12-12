@@ -7,7 +7,10 @@ final class Wire {
  static final String PENDING="EmeraldLive.pending()";
  static final String FIELD_UNAVAILABLE="EmeraldLive.fieldUnavailable()";
  private final byte[] payload=new byte[160], prev=new byte[160];
+ private final byte[] caught=new byte[49], prevCaught=new byte[49];
+ private static final String HEX="0123456789abcdef";
  private long last=Long.MIN_VALUE;
+ private boolean lastHadDex;
  String read(DataInputStream in) throws IOException {
   long code=Long.reverseBytes(in.readLong());
   if(code==-2){
@@ -18,12 +21,27 @@ final class Wire {
    for(int i=0;i<160;i++){if(i>0)b.append(',');b.append(255&payload[i]);}
    return b.append("])").toString();
   }
+  boolean hasDex=code==-5;
+  if(hasDex){
+   code=Long.reverseBytes(in.readLong());
+   if(code<0)throw new IOException("Invalid dex map token");
+   in.readFully(caught);
+  }
   if(code < -4)throw new IOException("Unknown frame");
-  if(code==last)return null;
-  last=code;
+  if(code==last&&hasDex==lastHadDex&&(!hasDex||java.util.Arrays.equals(caught,prevCaught)))return null;
+  last=code;lastHadDex=hasDex;
+  if(hasDex)System.arraycopy(caught,0,prevCaught,0,caught.length);
   if(code==-1)return IDLE;  // Older v3 core, ambiguous.
   if(code==-3)return PENDING;
   if(code==-4)return FIELD_UNAVAILABLE;
-  return "EmeraldLive.map("+(code&65535)+","+((code>>>16)&255)+","+((code>>>24)&255)+","+(code>>>32)+")";
+  StringBuilder b=new StringBuilder(136).append("EmeraldLive.map(")
+    .append(code&65535).append(',').append((code>>>16)&255).append(',')
+    .append((code>>>24)&255).append(',').append(code>>>32);
+  if(hasDex){
+   b.append(",\"");
+   for(byte v:caught)b.append(HEX.charAt((v&255)>>>4)).append(HEX.charAt(v&15));
+   b.append('"');
+  }
+  return b.append(')').toString();
  }
 }

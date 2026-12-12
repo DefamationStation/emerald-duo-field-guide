@@ -26,12 +26,16 @@ function idle(){
  // A legacy v3 -1 does not tell us which side of the battle boundary we are on.
  if(active)pending();else fieldUnavailable();
 }
-function map(key,x,y,mask) {
+function map(key,x,y,mask,dex="") {
  const row=tables[key];
  if(!row||invalid.has(key)||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=row[4]||y>=row[5]||!Number.isInteger(mask)||mask<0||mask>=2**row[2].length){
   idle();return;
  }
+ const bits=typeof dex==="string"&&/^[0-9a-f]{98}$/.test(dex)?dex:"";
+ const changed=bits!==caughtBits,same=id===key&&!!img;
+ caughtBits=bits;
  update(key,x,y,mask,leaveBattle());
+ if(changed&&same)refreshEncounters(false);
 }
 function unpack(raw,i){
  const b=raw.slice(i*40,i*40+40), u=o=>b[o]|b[o+1]<<8;

@@ -37,7 +37,13 @@
 #emerald-battle .eb-grid{display:grid;gap:1.8vh 1.4vw;grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr))}
 #emerald-battle .eb-card{min-width:0;min-height:0;padding:1.6vh 2.1vw;border-radius:2.2vh;border:1px solid var(--edge,#315356);background:var(--bg,#122d32);display:flex;flex-direction:column;justify-content:space-evenly}
 #emerald-battle .eb-out{display:flex;align-items:center;gap:.65em;justify-content:space-between}
-#emerald-battle .eb-effect{display:inline-flex;gap:.12em;align-items:center;font-size:1.63em;line-height:1;font-weight:800;color:var(--eff,#d4e6e5);letter-spacing:-.04em}
+#emerald-battle .eb-effect{
+  display:inline-flex;align-items:center;gap:.18em;flex:none;
+  padding:.02em .33em;border-radius:.36em;white-space:nowrap;
+  font-size:1.53em;line-height:1.22;font-weight:800;letter-spacing:-.035em;
+  color:var(--eff,#d9e5e7);background:var(--chip,#293e43)
+}
+#emerald-battle .eb-card:not(.eb-empty){box-shadow:inset 3px 0 0 var(--rail,#49616a)}
 #emerald-battle .eb-effect svg{width:.76em;height:.76em;stroke-width:3}
 #emerald-battle .eb-card .eb-type{font-size:.96em}
 #emerald-battle .eb-name{font-size:1.33em;line-height:1.25;font-weight:720;letter-spacing:-.025em;white-space:nowrap}
@@ -45,10 +51,11 @@
 #emerald-battle .eb-kind{display:flex;align-items:center;gap:.3em;color:var(--stat,#b9caca)}
 #emerald-battle .eb-pp{margin-left:auto;color:#c2d8d7}
 #emerald-battle .eb-empty{opacity:.48;align-items:center;font-size:1.3em;background:#10262a;border-style:dashed}
-#emerald-battle .eb-strong{--eff:#7cf2ad;--bg:linear-gradient(120deg,#133934,#0f3931);--edge:#37896a}
-#emerald-battle .eb-weak{--eff:#ffbd89;--bg:#2c2d2a;--edge:#5d4a3c}
-#emerald-battle .eb-immune{--eff:#ff9595;--bg:#33272d;--edge:#784349}
-#emerald-battle .eb-inert{--eff:#90a9ab}
+#emerald-battle .eb-strong{--eff:#a1ffbd;--chip:#164b32;--rail:#57dc91;--bg:#133831;--edge:#37896a}
+#emerald-battle .eb-weak{--eff:#ffdc90;--chip:#563818;--rail:#f6b85a;--bg:#312b23;--edge:#715537}
+#emerald-battle .eb-immune{--eff:#ffb6bc;--chip:#642637;--rail:#ff7d91;--bg:#35242c;--edge:#874854}
+#emerald-battle .eb-inert{--eff:#ccd8d9;--chip:#2f3f43;--rail:#62787e}
+#emerald-battle .eb-neutral{--eff:#b6e7ff;--chip:#234358;--rail:#78b8df}
 #emerald-battle .eb-none{opacity:.65}
 #emerald-battle .eb-effect,#emerald-battle .eb-type,#emerald-battle .eb-val{line-height:1.32}
 #emerald-battle .eb-stat{display:grid;grid-template-columns:3.65em minmax(0,1fr) 2.4em;gap:.3em}
