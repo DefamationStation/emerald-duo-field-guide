@@ -1,0 +1,127 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Emerald · Field guide</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1c20;color:#f1fff7;font:500 min(2.5vw,3.45vh) system-ui;overflow:hidden}
+main{height:100vh;display:flex}section{position:relative;flex:1;overflow:hidden;background:#102c30}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+aside{flex:0 0 28%;min-width:0;padding:2.4vh 1.3vw;display:flex;flex-direction:column;gap:1.2vh;border-left:1px solid #50706c}
+h1{overflow-wrap:anywhere;font-size:1.55em;letter-spacing:-.04em;margin:0}small,button{font:700 .69em system-ui;letter-spacing:.07em;color:#a8cebf}
+header,footer{position:absolute;left:1.3vw;right:1.3vw;display:flex;justify-content:space-between;align-items:center;gap:.45em}
+header{top:2vh}footer{bottom:2vh}button,span{background:#0a2024f5;padding:.52em .72em;border:1px solid #ffffff40;border-radius:.55em;box-shadow:0 2px 6px #10252244}
+button{cursor:pointer;color:white}span{font-size:.74em;font-weight:650}article{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-right:.35em;scrollbar-width:thin;scrollbar-color:#50706c transparent}article>div{margin-bottom:.52em}
+h2{font-size:.84em;display:flex;align-items:center;gap:.5em;margin:.48em 0 .16em;text-transform:uppercase;letter-spacing:.1em;color:#84edb6}
+svg{height:1.3em;width:1.3em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.row{display:flex;justify-content:space-between;align-items:center;position:relative;padding:.17em 0 .25em;font-variant-numeric:tabular-nums}
+.row:after{content:'';position:absolute;bottom:0;width:100%;height:2px;background:linear-gradient(to right,var(--c) var(--p),#254044 var(--p))}
+b{color:var(--c)}#note{font-size:.69em;color:#a3c6c2;letter-spacing:0}#tip{position:absolute;top:13%;left:3%;display:none}
+body:after{content:attr(data-wait);position:fixed;top:45%;left:0;width:100%;text-align:center;pointer-events:none}</style>
+<main><section><canvas></canvas><header><span id=status></span><button id=zoom>Full area</button></header><span id=tip></span>
+<footer><span id=legend></span><button id=next>Next area ›</button></footer></section>
+<aside><small>EMERALD &nbsp; / &nbsp; FIELD GUIDE</small><h1></h1><article></article></aside></main>
+<script>
+const tables=TABLE_DATA, $=s=>document.querySelector(s), c=$('canvas'), ctx=c.getContext('2d'), demo=location.hash!=='#device'
+let id,x,y,full=false,tracked=false,last=0,S,X,Y,timer,camX,camY,move,raf=0
+const labels=['Grass','Surf','Old rod','Good rod','Super rod'], keys=['land_mons','water_mons','old_rod','good_rod','super_rod']
+const paths=['M3 20Q4 13 1 9Q7 10 9 17Q9 9 6 4Q14 7 14 16Q17 8 23 6Q18 12 18 20Z','M2 9q3 -4 6 0t6 0t7 0M2 15q3 -4 6 0t6 0t7 0','M3 21L14 3L20 6V16a4 4 0 0 1 -8 0v-2l3 2M4 15l4 3']
+
+
+let img=null, cacheBytes=0;
+const cache=new Map(), CACHE_LIMIT=3, CACHE_BYTES=24*1024*1024;
+// Only the current layout and at most two recent layouts stay referenced.
+// Reserve before loading. Drop stale handlers and never paint a stale request.
+function terrain(n){
+ const [, , ,layout,w,h]=tables[n];
+ const prior=cache.get(layout);
+ if(prior){cache.delete(layout);cache.set(layout,prior);img=prior.image;return;}
+ const bytes=w*h*16*16*4;
+ while(cache.size && (cache.size>=CACHE_LIMIT || cacheBytes+bytes>CACHE_BYTES)){
+   const [key,entry]=cache.entries().next().value;
+   cache.delete(key);cacheBytes-=entry.bytes;
+   entry.image.onload=entry.image.onerror=null;entry.image.removeAttribute('src');
+ }
+ const incoming=new Image();img=incoming;
+ cache.set(layout,{image:incoming,bytes});cacheBytes+=bytes;
+ incoming.onload=()=>{if(incoming===img&&tracked)draw()};
+ incoming.onerror=()=>{
+  if(cache.get(layout)?.image===incoming){cache.delete(layout);cacheBytes-=bytes;}
+  if(incoming===img){img=null;$('#status').textContent='MAP IMAGE UNAVAILABLE';}
+ };
+ incoming.src='maps/'+layout+'.png';
+}
+function area(n){
+ id=n;terrain(n);$('h1').textContent=tables[id][0]
+ $('h1').style.fontSize=tables[id][0].length>30?'1em':tables[id][0].length>18?'1.18em':''
+ const d=tables[id][1],same=d.old_rod&&[d.good_rod,d.super_rod].every(a=>JSON.stringify(a)===JSON.stringify(d.old_rod))
+ $('article').innerHTML=keys.map((k,i)=>{
+ if(!d[k]||same&&i>2)return ''
+ const j=Math.min(2,i),color=['#86efac','#75d9ff','#ffc977'][j]
+ return '<div style="--c:'+color+'"><h2 style="color:var(--c)"><svg viewBox="0 0 24 24"><path d="'+paths[j]+'"/></svg>'+(same&&i===2?'All rods':labels[i])+'</h2>'+Object.entries(d[k]).map(([s,p])=>'<div class=row style="--p:'+p+'%">'+s+'<b>'+p+'%</b></div>').join('')+'</div>'
+ }).join('')||'No standard encounters'
+ $('article').scrollTop=0
+ $('#legend').style.display=tables[id][2].length?'inline-block':'none'
+ $('#legend').innerHTML=tables[id][2].length?'<i style="color:#ff7965">●</i> Visible &nbsp; <i style="color:#ffe36a">◆</i> Hidden':''
+ $('#tip').style.display='none'
+}
+let mask=0;function update(n,a,b,flags=0,snap=false){mask=flags;
+ last=Date.now();tracked=!!tables[n]
+ if(tracked){
+  const changed=id!==n||!img;
+  if(changed)area(n);
+  if(snap||changed||!Number.isFinite(camX)||Math.abs(a-camX)+Math.abs(b-camY)>5){move=null;camX=a;camY=b;}
+  else if(x!==a||y!==b){move={fx:camX,fy:camY,tx:a,ty:b,t:performance.now()};}
+  x=a;y=b;
+ }
+ draw()
+}
+function draw(){
+ if(!tracked)return;
+ cancelAnimationFrame(raf);
+ if(move){const f=Math.min(1,(performance.now()-move.t)/110);const u=1-(1-f)*(1-f);camX=move.fx+(move.tx-move.fx)*u;camY=move.fy+(move.ty-move.fy)*u;if(f<1)raf=requestAnimationFrame(draw);else move=null;}
+ const w=Math.round(c.clientWidth*devicePixelRatio),h=Math.round(c.clientHeight*devicePixelRatio);
+ if(c.width!==w||c.height!==h){c.width=w;c.height=h;}else ctx.clearRect(0,0,w,h);
+ $('#status').textContent=(demo?'DEMO':gap&&!gapTimer?'LAST MAP':tracked?'LIVE':'WAITING FOR FIELD')+(tracked?'   '+x+', '+y:'')
+ if(!img||!img.complete||!img.naturalWidth)return
+ const W=img.width/16,H=img.height/16
+ S=full?Math.min(w*.94/W,h*.78/H):Math.min(w/17,h/16)
+ const ax=camX??x,ay=camY??y;
+ X=full?(w-W*S)/2:w/2-(ax+.5)*S;Y=full?(h-H*S)/2:h/2-(ay+.5)*S
+ ctx.imageSmoothingEnabled=false;ctx.drawImage(img,X,Y,W*S,H*S)
+ function marker(a,b,type){
+ ctx.save();ctx.translate(X+(a+.5)*S,Y+(b+.5)*S)
+ let r=type===2?Math.max(7,S*.44):Math.max(5,S*.39)
+ ctx.lineWidth=Math.max(2,r*.21);ctx.strokeStyle='#102131';ctx.fillStyle=['#ff6757','#ffdf45','#fff'][type]
+ ctx.beginPath()
+ if(type===1){ctx.rotate(Math.PI/4);ctx.rect(-r*.79,-r*.79,r*1.58,r*1.58)}else ctx.arc(0,0,r,0,7)
+ ctx.fill();ctx.stroke();ctx.fillStyle=type===2?'#0073fa':'#192432'
+ ctx.beginPath();ctx.arc(0,0,r*(type===2?.68:.26),0,7);ctx.fill();ctx.restore()
+ }
+ tables[id][2].forEach((t,i)=>{if(!(mask&(1<<i)))marker(...t)});if(tracked)marker(ax,ay,2)
+}
+window.onresize=()=>{if(tracked)draw()}
+$('#zoom').onclick=()=>{full=!full;$('#zoom').textContent=full?'Follow':'Full area';draw()}
+c.onclick=e=>{
+ if(!tracked||!img||!img.complete||!img.naturalWidth)return;
+ const a=Math.floor((e.offsetX*devicePixelRatio-X)/S),b=Math.floor((e.offsetY*devicePixelRatio-Y)/S)
+ const item=tables[id][2].find((t,i)=>!(mask&(1<<i))&&t[0]===a&&t[1]===b)
+ if(item){$('#tip').textContent=item[3].replaceAll('_',' ')+' · '+a+', '+b;$('#tip').style.display='block';clearTimeout(timer);timer=setTimeout(()=>$('#tip').style.display='none',3000)}
+ else if(demo&&a>=0&&b>=0&&a<img.width/16&&b<img.height/16)update(id,a,b)
+}
+$('#next').hidden=true;
+document.querySelector('main').style.visibility='hidden';
+let oldUpdate=update, gap=false, gapTimer=0;
+update=function(n,a,b,f=0,s=false){
+ if(n===6682||n>=6429&&n<=6434||n===6912||!tables[n] || a<0 || b<0 || a>=tables[n][4] || b>=tables[n][5]){
+  if(!tracked||gap)return;
+  gap=true;cancelAnimationFrame(raf);move=null;
+  $('#tip').style.display='none';
+  gapTimer=setTimeout(()=>{gapTimer=0;$('#status').textContent='LAST MAP'},450);
+  return;
+ }
+ if(gap){clearTimeout(gapTimer);gap=false;s=true;}
+ if(tracked && n===id && x===a && y===b && mask===f && !s)return;
+ if(!tracked){s=true;document.querySelector('main').style.visibility='visible';document.body.dataset.wait='';}
+ if(n!==id||f!==mask)$('#tip').style.display='none';
+ oldUpdate(n,a,b,f,s)
+}
+document.body.dataset.wait='Waiting for a mapped area';
+</script>

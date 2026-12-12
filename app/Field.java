@@ -1,0 +1,48 @@
+package org.emeraldduo.fieldguide;
+import android.app.*;
+import android.os.Bundle;
+import android.net.*;
+import android.view.*;
+import android.webkit.*;
+import java.io.*;
+public class Field extends Activity {
+ WebView web;
+ volatile LocalServerSocket server;
+ volatile LocalSocket peer;
+ volatile boolean done;
+ String latest=Wire.IDLE;boolean ready;
+ protected void onCreate(Bundle b){
+  super.onCreate(b);
+  getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+  if(getWindowManager().getDefaultDisplay().getDisplayId()!=2){finish();return;}
+  web=new WebView(this);web.setFocusable(false);web.setBackgroundColor(0xff0b1c20);
+  web.getSettings().setJavaScriptEnabled(true);web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowContentAccess(false);web.getSettings().setBlockNetworkLoads(true);
+  web.setWebViewClient(new WebViewClient(){
+   public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
+   public void onPageFinished(WebView w,String url){ready=true;send(latest);}
+  });
+  setContentView(web);web.loadUrl("file:///android_asset/index.html#device");
+  new Thread(new Runnable(){public void run(){listen();}},"Field").start();
+ }
+ void send(String frame){
+  latest=frame;
+  if(ready&&!done)web.evaluateJavascript(frame,null);
+ }
+ void publish(final String frame){runOnUiThread(new Runnable(){public void run(){send(frame);}});}
+ void listen(){
+  try{
+   int uid=getPackageManager().getApplicationInfo("com.retroarch",0).uid;
+   server=new LocalServerSocket("org.emeraldduo.fieldguide.v3");
+   while(!done){
+    try(LocalSocket socket=server.accept()){
+     if(socket.getPeerCredentials().getUid()!=uid)continue;
+     peer=socket;DataInputStream in=new DataInputStream(socket.getInputStream());
+     Wire wire=new Wire();
+     while(!done){String frame=wire.read(in);if(frame!=null)publish(frame);}
+    }catch(IOException e){ /* disconnect */ }
+    finally{peer=null;if(!done)publish(Wire.IDLE);}
+   }
+  }catch(Exception e){if(!done)android.util.Log.e("EmeraldField","Local guide unavailable",e);}
+ }
+ protected void onDestroy(){done=true;try{if(peer!=null)peer.close();if(server!=null)server.close();}catch(Exception ignored){} if(web!=null)web.destroy();super.onDestroy();}
+}

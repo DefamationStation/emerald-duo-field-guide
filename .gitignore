@@ -1,0 +1,34 @@
+# User-supplied ROMs and all generated/local material
+*.gba
+*.gb
+*.gbc
+*.srm
+*.sav
+*.state*
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+*.apk
+*.aab
+*.so
+*.dll
+*.exe
+*.zip
+*.7z
+*.png
+*.jpg
+*.webp
+*.log
+.env
+.env.*
+out/
+build/
+dist/
+generated/
+.local/
+__pycache__/
+
+# Generated assets contain the user's ROM-derived data. Never commit or publish build/.
+*.agb
