@@ -64,3 +64,25 @@
 #emerald-battle .eb-stat .eb-track {min-width:0}
 #emerald-battle .eb-art {overflow:hidden}
 #emerald-battle .eb-side:not(.eb-foe) .eb-art>div {transform:scaleX(-1)}
+
+/* Double Battles: show every active battler without taking space from the move grid. */
+#emerald-battle .eb-doubles{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:1vw}
+#emerald-battle .eb-doubles .eb-vs{align-self:center}
+#emerald-battle .eb-roster{display:flex;flex-direction:column;gap:.52em;min-width:0;min-height:0}
+#emerald-battle .eb-roster-label{color:var(--quiet);font-size:.72em;line-height:1;text-transform:uppercase;letter-spacing:.09em;font-weight:800}
+#emerald-battle .eb-roster-picks{display:flex;flex:1;min-height:0;gap:.4em}
+#emerald-battle .eb-pick{
+ flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:.32em;
+ padding:.35em;border:1px solid #37636a;border-radius:.65em;background:#102a31;color:var(--ink);
+ font:inherit;letter-spacing:0;text-align:left;box-shadow:none;touch-action:manipulation
+}
+#emerald-battle .eb-pick[aria-pressed="true"]{background:#1a4144;border-color:#82ead0;box-shadow:inset 0 0 0 1px #82ead0}
+#emerald-battle .eb-pick:focus-visible{outline:2px solid #f4faf8;outline-offset:-4px}
+#emerald-battle .eb-pick-head{display:flex;align-items:center;gap:.25em;min-width:0}
+#emerald-battle .eb-pick-id{min-width:0}
+#emerald-battle .eb-pick .eb-art{width:2.65rem;height:2.65rem;width:min(6.3vw,10vh);height:min(6.3vw,10vh);flex:none;font-size:1.2em}
+#emerald-battle .eb-pick[data-side="player"] .eb-art>div{transform:scaleX(-1)}
+#emerald-battle .eb-pick-name{font-size:.9em;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#emerald-battle .eb-pick-level{font-size:.69em;color:var(--quiet);white-space:nowrap}
+#emerald-battle .eb-pick-types{display:flex;flex-wrap:wrap;gap:.18em .4em;padding-left:.16em;min-width:0}
+#emerald-battle .eb-pick-types .eb-type{font-size:.68em;white-space:nowrap}

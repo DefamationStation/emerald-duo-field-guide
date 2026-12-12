@@ -34,16 +34,26 @@ function esc(x){return String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt
 function svg(k){return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+(paths[k]||paths.unknown)[1]+'"/></svg>';}
 function paint(k){return (paths[k]||paths.unknown)[0];}
 function badge(k){return '<div class="eb-type" style="--el:'+paint(k)+'">'+svg(k)+esc(k||'???')+'</div>';}
-function side(mon,foe,opt){
- const j=foe?'enemy':'player',idx=opt[j]||0,count=(foe?opt.enemies:opt.players)?.length||1;
- const sp=Number(mon.species)||0, types=Array.from(new Set(mon.types||[]));
- const icon=sp>0&&sp<=411&&(sp<=251||sp>276)?'<div style="background-position:'+((sp%21)*5)+'% '+(Math.floor(sp/21)*100/19)+'%"></div>':svg(types[0]);
- const swap=count>1&&opt.onSelect;
- return '<div class="eb-side'+(foe?' eb-foe':'')+(swap?' eb-swap':'')+'" '+(swap?'data-cycle="'+j+'" role="button" aria-label="Switch '+j+'"':'')+'>'+
- '<div class="eb-art" style="--el:'+paint(types[0])+'">'+icon+'</div><div>'+
- '<div class="eb-line" data-slot="'+j+'">'+(foe?'FOE':'YOU')+(mon.level?'<em>Lv. '+esc(mon.level)+'</em>':'')+
- (swap?'<mark>'+svg('swap')+(idx+1)+'/'+count+'</mark>':'')+'</div>'+
+function art(mon){
+ const sp=Number(mon.species)||0, type=mon.types?.[0];
+ const icon=sp>0&&sp<=411&&(sp<=251||sp>276)?'<div style="background-position:'+((sp%21)*5)+'% '+(Math.floor(sp/21)*100/19)+'%"></div>':svg(type);
+ return '<div class="eb-art" aria-hidden="true" style="--el:'+paint(type)+'">'+icon+'</div>';
+}
+function side(mon,foe){
+ const j=foe?'enemy':'player',types=Array.from(new Set(mon.types||[]));
+ return '<div class="eb-side'+(foe?' eb-foe':'')+'">'+art(mon)+'<div>'+
+ '<div class="eb-line" data-slot="'+j+'">'+(foe?'FOE':'YOU')+(mon.level?'<em>Lv. '+esc(mon.level)+'</em>':'')+'</div>'+
  '<div class="eb-title">'+esc(mon.name)+'</div><div class="eb-line">'+types.map(badge).join('')+'</div></div></div>';
+}
+function roster(mons,foe,chosen){
+ const side=foe?'enemy':'player',label=foe?'Opponents':'Your team';
+ return '<div class="eb-roster" role="group" aria-label="'+label+'"><div class="eb-roster-label">'+label+'</div>'+
+ '<div class="eb-roster-picks">'+mons.map((mon,i)=>{
+  const types=Array.from(new Set(mon.types||[])),level=mon.level?'Lv. '+esc(mon.level):'';
+  return '<button type="button" class="eb-pick" data-side="'+side+'" data-choice="'+i+'" aria-pressed="'+(i===chosen)+'" aria-label="'+esc(mon.name)+', '+level+', '+esc(types.join(' / '))+'">'+
+   '<div class="eb-pick-head">'+art(mon)+'<div class="eb-pick-id"><div class="eb-pick-name">'+esc(mon.name)+'</div><div class="eb-pick-level">'+level+'</div></div></div>'+
+   '<div class="eb-pick-types">'+types.map(badge).join('')+'</div></button>';
+ }).join('')+'</div></div>';
 }
 function stats(mon){
  const live=Number(mon.def)>0&&Number(mon.spd)>0;
@@ -68,18 +78,27 @@ function card(m){
 }
 let last='',options={};
 root.addEventListener('click',e=>{
- const cycle=e.target.closest('[data-cycle]')?.dataset.cycle;
- if(!cycle||!options.onSelect)return;
- const p=options.player||0,q=options.enemy||0;
- if(cycle==='player')options.onSelect((p+1)%options.players.length,q);
- else options.onSelect(p,(q+1)%options.enemies.length);
+ const choice=e.target.closest('button[data-choice]');
+ if(!choice||!options.onSelect)return;
+ const i=Number(choice.dataset.choice),side=choice.dataset.side;
+ const p=options.player||0,t=options.enemy||0;
+ if(side==='player')options.onSelect(i,t);
+ else if(side==='enemy')options.onSelect(p,i);
 });
 function show(model,opt={}){
  if(!model?.player||!model?.enemy||!Array.isArray(model.moves)){hide();return;}
  options=opt||{};
- const output='<div class="eb-versus">'+side(model.player,false,options)+'<div class="eb-vs">'+svg('vs')+'</div>'+side(model.enemy,true,options)+'</div>'+
+ const multi=opt.onSelect&&(opt.players?.length>1||opt.enemies?.length>1);
+ const middle='<div class="eb-vs">'+svg('vs')+'</div>';
+ const head=multi?roster(opt.players,false,opt.player)+middle+roster(opt.enemies,true,opt.enemy):side(model.player,false)+middle+side(model.enemy,true);
+ const output='<div class="eb-versus'+(multi?' eb-doubles':'')+'">'+head+'</div>'+
  stats(model.enemy)+'<div class="eb-grid">'+[0,1,2,3].map(i=>card(model.moves[i])).join('')+'</div>';
- if(output!==last){root.innerHTML=output;last=output;}
+ if(output!==last){
+  const focused=document.activeElement?.dataset;
+  root.innerHTML=output;last=output;
+  if(focused?.side&&(focused.choice==='0'||focused.choice==='1')&&(focused.side==='player'||focused.side==='enemy'))
+   root.querySelector('button[data-side="'+focused.side+'"][data-choice="'+focused.choice+'"]')?.focus({preventScroll:true});
+ }
  root.hidden=false;
 }
 function pending(){

@@ -52,8 +52,7 @@ function select(pi,ti){
  p=pi;t=ti;
  const model=BattleRules.evaluate(left[p],right[t]);
  if(!model){idle();return}
- const name=m=>BattleRules.mon(m).name;
- EmeraldBattleUI.show(model,{players:left.map(name),enemies:right.map(name),player:p,enemy:t,onSelect:select});
+ EmeraldBattleUI.show(model,{players:left.map(BattleRules.mon),enemies:right.map(BattleRules.mon),player:p,enemy:t,onSelect:select});
 }
 function fight(raw) {
  if(!Array.isArray(raw)||raw.length!==160||!raw.every(x=>Number.isInteger(x)&&x>=0&&x<=255)){idle();return;}
