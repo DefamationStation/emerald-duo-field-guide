@@ -82,6 +82,10 @@ function show(model,opt={}){
  if(output!==last){root.innerHTML=output;last=output;}
  root.hidden=false;
 }
+function pending(){
+ // Preserve layout, conceal all stale typings, values, and target controls.
+ show({player:{name:"—"},enemy:{name:"—"},moves:[]});
+}
 function hide(){root.hidden=true;options={};}
-window.EmeraldBattleUI={show,hide};
+window.EmeraldBattleUI={show,pending,hide};
 })();

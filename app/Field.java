@@ -34,13 +34,15 @@ public class Field extends Activity {
    int uid=getPackageManager().getApplicationInfo("com.retroarch",0).uid;
    server=new LocalServerSocket("org.emeraldduo.fieldguide.v3");
    while(!done){
+    boolean authenticated=false;
     try(LocalSocket socket=server.accept()){
      if(socket.getPeerCredentials().getUid()!=uid)continue;
+     authenticated=true;
      peer=socket;DataInputStream in=new DataInputStream(socket.getInputStream());
      Wire wire=new Wire();
      while(!done){String frame=wire.read(in);if(frame!=null)publish(frame);}
     }catch(IOException e){ /* disconnect */ }
-    finally{peer=null;if(!done)publish(Wire.IDLE);}
+    finally{peer=null;if(authenticated&&!done)publish(Wire.FIELD_UNAVAILABLE);}
    }
   }catch(Exception e){if(!done)android.util.Log.e("EmeraldField","Local guide unavailable",e);}
  }

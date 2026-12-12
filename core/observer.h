@@ -78,10 +78,14 @@ static int battleSnapshot(uint8_t out[160]){
 // ELF target arm64 and test host x64 are little-endian. 8-byte map frames are
 // unchanged; -2 introduces four 40-byte position-indexed battler records.
 static unsigned guidePacket(uint8_t packet[168]){
- int64_t token=-1;
+ int64_t token;
  if(inEmeraldBattle()){
-  if(battleSnapshot(packet+8))token=-2;
- }else token=observe();
+  // Between battlers there is still a battle, but no safe matchup to report.
+  token=battleSnapshot(packet+8)?-2:-3;
+ }else{
+  token=observe();
+  if(token==-1)token=-4; // Out of battle in an unmapped or unavailable field.
+ }
  memcpy(packet,&token,8);
  return token==-2?168:8;
 }
