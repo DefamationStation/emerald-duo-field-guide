@@ -75,13 +75,48 @@ static int battleSnapshot(uint8_t out[160]){
  }
  return alive==3;
 }
+// Pinned pokéemerald symbols: gBattlerControllerFuncs, gBattleControllerExecFlags,
+// gMoveSelectionCursor and gMultiUsePlayerCursor. The last is also used for
+// yes/no and move reordering; read it only during HandleInputChooseTarget.
+static void doubleCursor(const uint8_t battle[160],uint8_t out[4]){
+ out[0]=out[1]=out[2]=255;out[3]=0;
+ const unsigned exec=get32(ew+0x24068);
+ unsigned active=4,phase=0;
+ for(unsigned b=0;b<4;b++){
+  const unsigned pos=ew[0x24076+b];
+  if(pos>2 || (pos&1u) || !get16(battle+40*pos) || !(exec&(1u<<b)))continue;
+  const unsigned cb=get32(iw+0x5d60+4*b);
+  const unsigned kind=cb==0x08057589u?1:cb==0x08057bfdu?2:cb==0x08057825u?3:0;
+  if(!kind)continue;
+  if(active<4)return; // Ambiguous: never guess which player controls input.
+  active=b;phase=kind;
+ }
+ if(active>=4)return;
+ const unsigned pos=ew[0x24076+active];
+ out[0]=(uint8_t)pos;out[3]=(uint8_t)phase;
+ if(phase>=2){
+  const unsigned move=ew[0x244b0+active];
+  if(move<4 && get16(battle+40*pos+12+2*move))out[2]=(uint8_t)move;
+ }
+ if(phase==3){
+  const unsigned target=iw[0x5d74];
+  if(target<4 && !(ew[0x24210]&(1u<<target))){
+   const unsigned targetPos=ew[0x24076+target];
+   if(targetPos<4 && get16(battle+40*targetPos))out[1]=(uint8_t)targetPos;
+  }
+ }
+}
 // ELF target arm64 and test host x64 are little-endian. 8-byte map frames are
-// unchanged; -2 introduces four 40-byte position-indexed battler records.
-static unsigned guidePacket(uint8_t packet[168]){
+// unchanged; -2 carries four 40-byte position-indexed battler records.
+// -6 is the same battle snapshot plus four locally verified cursor bytes.
+static unsigned guidePacket(uint8_t packet[172]){
  int64_t token;
  if(inEmeraldBattle()){
   // Between battlers there is still a battle, but no safe matchup to report.
   token=battleSnapshot(packet+8)?-2:-3;
+  if(token==-2 && ew[0x2406c]==4 && (get32(ew+0x22fec)&1u)){
+   token=-6;doubleCursor(packet+8,packet+168);
+  }
  }else{
   token=observe();
   if(token==-1)token=-4; // Out of battle in an unmapped or unavailable field.
@@ -102,14 +137,14 @@ static unsigned guidePacket(uint8_t packet[168]){
   }
  }
  memcpy(packet,&token,8);
- return token==-2?168:8;
+ return token==-6?172:token==-2?168:8;
 }
 #ifndef EMERALD_STANDALONE
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
 static int guideFd=-1, cooldown;
-static uint8_t sentFrame[168];
+static uint8_t sentFrame[172];
 static unsigned sentSize;
 static void guideClose(void){
  if(guideFd>=0)close(guideFd);
@@ -133,7 +168,7 @@ static void guideTick(void){
  iw=(const uint8_t*)gba->memory.iwram;
  ew=(const uint8_t*)gba->memory.wram;
 
- uint8_t now[168];
+ uint8_t now[172];
  unsigned size=guidePacket(now);
  if(size==sentSize && !memcmp(sentFrame,now,size) && ++cooldown<120)return;
  if(send(guideFd,now,size,MSG_NOSIGNAL|MSG_DONTWAIT)!=(ssize_t)size){guideClose();cooldown=15;return;}

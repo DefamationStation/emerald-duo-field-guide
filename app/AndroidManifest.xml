@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.emeraldduo.fieldguide" android:versionCode="10" android:versionName="1.2.5">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.emeraldduo.fieldguide" android:versionCode="11" android:versionName="1.2.6">
  <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
  <queries><package android:name="com.retroarch"/></queries>
  <application android:label="Emerald Duo Guide" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:usesCleartextTraffic="false">

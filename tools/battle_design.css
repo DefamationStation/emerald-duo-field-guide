@@ -86,3 +86,19 @@
 #emerald-battle .eb-pick-level{font-size:.69em;color:var(--quiet);white-space:nowrap}
 #emerald-battle .eb-pick-types{display:flex;flex-wrap:wrap;gap:.18em .4em;padding-left:.16em;min-width:0}
 #emerald-battle .eb-pick-types .eb-type{font-size:.68em;white-space:nowrap}
+
+/* Follow the game's battle menu without implying a target before one exists. */
+#emerald-battle .eb-pick{position:relative}
+#emerald-battle .eb-pick[aria-disabled="true"]{cursor:default}
+#emerald-battle .eb-pick.eb-ally-target{outline:2px dashed #ffd68d;outline-offset:-4px}
+#emerald-battle .eb-number{position:absolute;right:.42em;top:.34em;color:var(--quiet);font:800 .65em system-ui}
+#emerald-battle .eb-chips{display:flex;gap:.24em;align-items:center}
+#emerald-battle .eb-chips .eb-effect{font-size:1.1em}
+#emerald-battle .eb-chips .eb-effect small{font:750 .65em system-ui;margin-right:.13em}
+#emerald-battle .eb-move-cursor{outline:2px solid #82ead0;outline-offset:-2px}
+#emerald-battle .eb-stats-pair{grid-template-columns:1fr 1fr;gap:1em}
+#emerald-battle .eb-stats-pair>div{display:flex;align-items:center;gap:.65em;white-space:nowrap}
+#emerald-battle .eb-stats-pair span{padding:0;background:none;border:0;box-shadow:none;font-size:.83em}
+#emerald-battle .eb-stat-number{color:var(--quiet)}
+#emerald-battle .eb-defense{color:var(--def)}
+#emerald-battle .eb-spdef{color:var(--sp)}

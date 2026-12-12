@@ -1,6 +1,6 @@
 (()=> {
 'use strict';
-let active=false, left=[],right=[],p=0,t=0;
+let active=false, left=[],right=[],p=0,t=0,cursor=null;
 const invalid=new Set([6682,6429,6430,6431,6432,6433,6434,6912]);
 function enterBattle(){
  if(active)return;
@@ -9,13 +9,13 @@ function enterBattle(){
 }
 function leaveBattle(){
  if(!active)return false;
- active=false;left=[];right=[];p=t=0;
+ active=false;left=[];right=[];p=t=0;cursor=null;
  EmeraldBattleUI.hide();document.body.removeAttribute('data-battle');
  if(!tracked)document.body.dataset.wait='Waiting for a mapped area';
  return true;
 }
 function pending(){
- enterBattle();
+ enterBattle();cursor=null;
  EmeraldBattleUI.pending();
 }
 function fieldUnavailable(){
@@ -50,16 +50,31 @@ function unpack(raw,i){
 function select(pi,ti){
  if(!active||!left[pi]||!right[ti])return;
  p=pi;t=ti;
+ const toIndex=(team,slot)=>team.findIndex(m=>m.slot===slot);
+ const actor=cursor?toIndex(left,cursor.actor):-1;
+ if(actor>=0)p=actor;
+ const target=cursor?.phase===3?toIndex(right,cursor.target):-1;
+ const ally=cursor?.phase===3?toIndex(left,cursor.target):-1;
+ if(target>=0)t=target;
  const model=BattleRules.evaluate(left[p],right[t]);
  if(!model){idle();return}
- EmeraldBattleUI.show(model,{players:left.map(BattleRules.mon),enemies:right.map(BattleRules.mon),player:p,enemy:t,onSelect:select});
+ const compare=cursor&&target<0&&right.length>1?right.map(foe=>BattleRules.evaluate(left[p],foe)):null;
+ EmeraldBattleUI.show(model,{players:left.map(BattleRules.mon),enemies:right.map(BattleRules.mon),player:p,enemy:cursor?(target>=0?target:right.length===1?0:-1):t,
+   ally,compare,auto:!!cursor,move:cursor?.move,onSelect:cursor?.phase?null:select});
 }
 function fight(raw) {
- if(!Array.isArray(raw)||raw.length!==160||!raw.every(x=>Number.isInteger(x)&&x>=0&&x<=255)){idle();return;}
+ if(!Array.isArray(raw)||(raw.length!==160&&raw.length!==164)||!raw.every(x=>Number.isInteger(x)&&x>=0&&x<=255)){idle();return;}
  const a=[unpack(raw,0),unpack(raw,2)].filter(Boolean), b=[unpack(raw,1),unpack(raw,3)].filter(Boolean);
  if(!a.length||!b.length||[...a,...b].some(m=>!BattleRules.mon(m))){idle();return;}
  const choose=(next,old)=>Math.max(0,next.findIndex(s=>old&&s.slot===old.slot));
  p=choose(a,left[p]);t=choose(b,right[t]);left=a;right=b;
+ cursor=null;
+ if(raw.length===164){
+  const [actor,target,move,phase]=raw.slice(160);
+  if((phase===0&&actor===255||phase>=1&&phase<=3&&(actor===0||actor===2))&&
+     (target===255||phase===3&&target<=3)&&(move===255||phase>=2&&move<=3))
+   cursor={actor,target,move,phase};
+ }
  enterBattle();
  select(p,t);
 }
